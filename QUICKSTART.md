@@ -16,7 +16,7 @@
 ./deploy.sh
 ```
 
-Скрипт синхронизирует файлы через rsync (по SSH) и пересобирает Docker-контейнеры spendy на сервере.
+Скрипт локально собирает образы `spendy-backend` и `spendy-frontend` под `linux/amd64` (`docker buildx`), передаёт их на сервер по SSH (`docker save | gzip | ssh … docker load`), копирует `deploy/docker-compose.yml` в `/opt/spendy/deploy` и запускает `docker compose up -d --force-recreate`, затем ждёт статуса `healthy` у обоих контейнеров. Нужен локальный Docker с buildx; Maven и Node на сервере не используются. `application-prod.yml` (вне git) должен лежать в `spendy-backend/src/main/resources/` — он попадает в образ.
 
 После деплоя может потребоваться очистка кеша браузера (Cmd+Shift+R).
 
@@ -102,8 +102,8 @@ ssh sandra
 docker logs spendy-backend -f    # логи backend
 docker logs spendy-frontend -f   # логи nginx/frontend
 
-docker compose -f /opt/spendy/docker-compose.yml down    # остановить
-docker compose -f /opt/spendy/docker-compose.yml up -d   # запустить
+docker compose -f /opt/spendy/deploy/docker-compose.yml down    # остановить
+docker compose -f /opt/spendy/deploy/docker-compose.yml up -d   # запустить
 ```
 
 ---

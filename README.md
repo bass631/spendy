@@ -110,8 +110,9 @@ spendy/
 │   ├── nginx.conf           # Nginx конфиг для production
 │   └── Dockerfile
 │
-├── docker-compose.yml       # Backend + frontend сервисы
-├── deploy.sh                # rsync → Docker Compose на удалённом сервере
+├── deploy/
+│   └── docker-compose.yml   # Backend + frontend сервисы (готовые образы, pull_policy: never)
+├── deploy.sh                # локальная сборка образов → docker save | ssh docker load → docker compose
 ├── ai/                      # Документация для проектирования и контекст для AI
 └── docs/                    # Дополнительная документация
 ```
@@ -240,7 +241,7 @@ Nginx Proxy Manager (SSL)
 ./deploy.sh
 ```
 
-Скрипт синхронизирует файлы через `rsync` по SSH-алиасу `sandra` и выполняет `docker compose up --build -d`.
+Скрипт локально собирает образы `spendy-backend` и `spendy-frontend` под `linux/amd64` (`docker buildx`), передаёт их на сервер по SSH-алиасу `sandra` (`docker save | gzip | ssh … docker load`), копирует `deploy/docker-compose.yml` в `/opt/spendy/deploy` и запускает `docker compose up -d --force-recreate`, затем ждёт статуса `healthy` у обоих контейнеров. Нужен локальный Docker с buildx; Maven и Node на сервере не используются. `application-prod.yml` (вне git) должен лежать в `spendy-backend/src/main/resources/` — он попадает в образ.
 
 ### Управление контейнерами
 
@@ -250,9 +251,9 @@ ssh sandra
 docker logs spendy-backend -f
 docker logs spendy-frontend -f
 
-docker compose -f /opt/spendy/docker-compose.yml restart
-docker compose -f /opt/spendy/docker-compose.yml down
-docker compose -f /opt/spendy/docker-compose.yml up --build -d
+docker compose -f /opt/spendy/deploy/docker-compose.yml restart
+docker compose -f /opt/spendy/deploy/docker-compose.yml down
+docker compose -f /opt/spendy/deploy/docker-compose.yml up -d
 ```
 
 ### Архитектурные решения
@@ -260,7 +261,7 @@ docker compose -f /opt/spendy/docker-compose.yml up --build -d
 - **Flyway через `@PostConstruct`** — Spring Boot 4 убрал авто-конфигурацию Flyway для non-web контекстов; настраивается программно.
 - **Нет регистрации** — все пользователи статичны, задаются в `application-{profile}.yml`. Подходит для семьи / небольшой группы.
 - **Нет refresh-токенов** — при истечении JWT пользователь перенаправляется на логин.
-- **`docker compose down --rmi all` в deploy** — гарантирует отсутствие устаревших образов после пересборки.
+- **Сборка образов локально, на сервер — только готовые образы** — сервер не тратит CPU/RAM на Maven и Vite, исходники на сервер не копируются; старые образы удаляются `docker image prune -f`.
 - **MapStruct вместо ручного маппинга** — уменьшает шаблонный код для преобразования entity ↔ DTO.
 
 ---
