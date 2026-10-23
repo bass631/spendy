@@ -8,6 +8,9 @@
   --color-text: #3a3a3a;
   --color-text-secondary: #7a7a7a;
   --color-danger: #c47a7a;
+  --color-danger-bg: #f6e9e9;
+  --color-warning: #c9a66b;
+  --color-warning-bg: #f7f0e3;
   --color-success: #7ab88a;
   --color-overlay: rgba(0, 0, 0, 0.3);
   --radius-sm: 6px;

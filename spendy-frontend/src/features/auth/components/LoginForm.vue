@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import BaseBanner from '@/shared/ui/BaseBanner.vue'
 import { useAuth } from '@/features/auth/composables/useAuth'
 
-const { loading, error, handleLogin } = useAuth()
+const { loading, error, sessionExpired, handleLogin } = useAuth()
 const username = ref('')
 const password = ref('')
 
@@ -19,6 +20,7 @@ function submit() {
       <img src="/icon/app-icon.svg" alt="Spendy" class="login-icon" />
       <h1 class="login-title">Spendy</h1>
       <p class="login-subtitle">Учёт финансовых расходов</p>
+      <BaseBanner v-if="sessionExpired" message="Сессия истекла, войдите снова" class="login-banner" />
       <form @submit.prevent="submit" class="login-form">
         <input
           v-model="username"
@@ -78,6 +80,10 @@ function submit() {
   font-size: 14px;
   color: var(--color-text-secondary);
   margin-bottom: 24px;
+}
+
+.login-banner {
+  margin-bottom: 16px;
 }
 
 .login-form {

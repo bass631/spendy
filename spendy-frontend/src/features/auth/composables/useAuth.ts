@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { useRouter } from 'vue-router'
 
@@ -7,6 +7,7 @@ export function useAuth() {
   const router = useRouter()
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const sessionExpired = computed(() => authStore.sessionExpired)
 
   async function handleLogin(username: string, password: string) {
     loading.value = true
@@ -21,5 +22,5 @@ export function useAuth() {
     }
   }
 
-  return { loading, error, handleLogin }
+  return { loading, error, sessionExpired, handleLogin }
 }

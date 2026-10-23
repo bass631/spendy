@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { provide, ref, computed } from 'vue'
 import { useAuthStore } from '@/features/auth/store/authStore'
+import { useSessionExpiry } from '@/features/auth/composables/useSessionExpiry'
 import { useRouter } from 'vue-router'
 
 const authStore = useAuthStore()
 const router = useRouter()
+useSessionExpiry()
 
 const addCategorySignal = ref(0)
 provide('addCategorySignal', addCategorySignal)

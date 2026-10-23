@@ -1,7 +1,6 @@
 import axios from 'axios'
 import axiosRetry from 'axios-retry'
 import { useAuthStore } from '@/features/auth/store/authStore'
-import router from '@/app/router'
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
@@ -31,7 +30,8 @@ client.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const isLoginRequest = originalRequest?.url?.endsWith('/auth/login')
+    if (error.response?.status === 401 && !isLoginRequest && !originalRequest._retry) {
       originalRequest._retry = true
       const refreshToken = localStorage.getItem('refreshToken')
       if (refreshToken) {
@@ -43,12 +43,10 @@ client.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${res.data.accessToken}`
           return client(originalRequest)
         } catch {
-          useAuthStore().logout()
-          router.push('/login')
+          useAuthStore().expireSession()
         }
       } else {
-        useAuthStore().logout()
-        router.push('/login')
+        useAuthStore().expireSession()
       }
     }
     if (error.response?.status === 409) {

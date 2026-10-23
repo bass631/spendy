@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import TrackingView from '@/features/tracking/components/TrackingView.vue'
 import StatisticsView from '@/features/statistics/components/StatisticsView.vue'
 import LoginForm from '@/features/auth/components/LoginForm.vue'
+import { useAuthStore, isTokenExpired } from '@/features/auth/store/authStore'
 
 const router = createRouter({
   history: createWebHistory('/'),
@@ -14,8 +15,11 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('accessToken')
-  if (to.meta.requiresAuth && !token) {
+  const authStore = useAuthStore()
+  if (isTokenExpired(authStore.accessToken)) {
+    authStore.expireSession()
+  }
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next('/login')
   } else {
     next()
