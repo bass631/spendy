@@ -1,19 +1,33 @@
+name: spendy
+
 services:
   backend:
-    build: ./spendy-backend
+    image: spendy-backend
+    pull_policy: never
     container_name: spendy-backend
     restart: unless-stopped
-    environment: 
+    environment:
       SPRING_PROFILES_ACTIVE: prod
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
     networks:
       - npm_net
 
   frontend:
-    build: ./spendy-frontend
+    image: spendy-frontend
+    pull_policy: never
     container_name: spendy-frontend
     restart: unless-stopped
     depends_on:
       - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
     networks:
       - npm_net
 
