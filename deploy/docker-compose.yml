@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      JAVA_TOOL_OPTIONS: "-Duser.timezone=Europe/Moscow"
     logging:
       driver: json-file
       options:
