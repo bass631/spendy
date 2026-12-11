@@ -4,6 +4,7 @@ import PeriodPicker from './PeriodPicker.vue'
 import StatisticsChart from './StatisticsChart.vue'
 import StatisticsTable from './StatisticsTable.vue'
 import { exportStatistics } from '@/shared/api/statistics'
+import type { StatisticsReport } from '@/shared/api/statistics'
 import { useStatisticsQuery } from '@/features/statistics/composables/useStatisticsQuery'
 import { useStatisticsStore } from '@/features/statistics/store/statisticsStore'
 
@@ -25,16 +26,18 @@ const currentQuery = computed(() => {
 })
 
 const exportLoading = ref(false)
-const exportSignal = inject('exportSignal', ref(0))
-watch(exportSignal, async () => {
-  if (exportLoading.value || !data.value) return
+const exportRequest = inject('exportRequest', ref<{ report: StatisticsReport } | null>(null))
+watch(exportRequest, async (request) => {
+  if (!request || exportLoading.value || !data.value || selectedPeriod.value === 'custom') return
   exportLoading.value = true
   try {
-    const res = await exportStatistics(currentQuery.value)
+    const res = await exportStatistics(currentQuery.value, request.report)
     const url = URL.createObjectURL(new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'statistics.xlsx'
+    const disposition = res.headers['content-disposition']
+    const filename = typeof disposition === 'string' ? disposition.match(/\bfilename="?([^";]+)"?/i)?.[1] : undefined
+    a.download = filename ?? (request.report === 'detailed' ? 'statistics-detailed.xlsx' : 'statistics.xlsx')
     a.click()
     URL.revokeObjectURL(url)
   } finally {

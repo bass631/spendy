@@ -60,9 +60,8 @@ public class ExpenseServiceImpl implements ExpenseService {
             return expenseRepository.findByCategoryIdOrderByCreatedAtDesc(categoryId, pageable)
                     .map(expenseMapper::toResponse);
         }
-        LocalDateTime periodFrom = PeriodResolver.resolveFrom(period, from);
-        LocalDateTime periodTo = PeriodResolver.resolveTo(period, to);
-        return expenseRepository.findByCategoryIdAndCreatedAtBetweenOrderByCreatedAtDesc(categoryId, periodFrom, periodTo, pageable)
+        PeriodResolver.Range range = PeriodResolver.resolve(period, from, to);
+        return expenseRepository.findByCategoryIdAndCreatedAtBetweenOrderByCreatedAtDesc(categoryId, range.from(), range.to(), pageable)
                 .map(expenseMapper::toResponse);
     }
 

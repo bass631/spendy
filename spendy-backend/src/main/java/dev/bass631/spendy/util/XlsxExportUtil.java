@@ -1,7 +1,11 @@
 package dev.bass631.spendy.util;
 
 import dev.bass631.spendy.dto.response.StatisticsResponse;
+import dev.bass631.spendy.model.Expense;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.DataFormat;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -10,6 +14,8 @@ import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Component
 public class XlsxExportUtil {
@@ -34,11 +40,56 @@ public class XlsxExportUtil {
             totalRow.createCell(0).setCellValue("Total");
             totalRow.createCell(1).setCellValue(statistics.totalAmount().doubleValue());
 
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            workbook.write(bos);
-            return bos.toByteArray();
+            return writeWorkbook(workbook);
         } catch (IOException e) {
             throw new RuntimeException("Failed to export statistics to xlsx", e);
         }
+    }
+
+    public byte[] exportExpenses(List<Expense> expenses) {
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Расходы");
+            Row headerRow = sheet.createRow(0);
+            String[] headers = {"Категория", "Сумма", "Дата", "Время", "Комментарий", "Пользователь"};
+            int[] columnWidths = {24, 14, 14, 12, 45, 24};
+            for (int i = 0; i < headers.length; i++) {
+                headerRow.createCell(i).setCellValue(headers[i]);
+                sheet.setColumnWidth(i, columnWidths[i] * 256);
+            }
+
+            DataFormat dataFormat = workbook.createDataFormat();
+            CellStyle dateStyle = workbook.createCellStyle();
+            dateStyle.setDataFormat(dataFormat.getFormat("dd.mm.yyyy"));
+            CellStyle timeStyle = workbook.createCellStyle();
+            timeStyle.setDataFormat(dataFormat.getFormat("hh:mm:ss"));
+
+            int rowNum = 1;
+            for (Expense expense : expenses) {
+                Row row = sheet.createRow(rowNum++);
+                LocalDateTime createdAt = expense.getCreatedAt();
+                row.createCell(0).setCellValue(expense.getCategory().getName());
+                row.createCell(1).setCellValue(expense.getAmount().doubleValue());
+
+                Cell date = row.createCell(2);
+                date.setCellValue(createdAt.toLocalDate());
+                date.setCellStyle(dateStyle);
+                Cell time = row.createCell(3);
+                time.setCellValue(DateUtil.getExcelDate(createdAt) % 1);
+                time.setCellStyle(timeStyle);
+
+                row.createCell(4).setCellValue(expense.getDescription());
+                row.createCell(5).setCellValue(expense.getCreatedBy());
+            }
+
+            return writeWorkbook(workbook);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to export expenses to xlsx", e);
+        }
+    }
+
+    private byte[] writeWorkbook(Workbook workbook) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        workbook.write(output);
+        return output.toByteArray();
     }
 }

@@ -18,12 +18,15 @@ export interface StatisticsQuery {
   to?: string
 }
 
+export type StatisticsReport = 'summary' | 'detailed'
+
 export function fetchStatistics(query: StatisticsQuery) {
   return client.get<StatisticsResponse>('/statistics', { params: query })
 }
 
-export function exportStatistics(query: StatisticsQuery) {
-  return client.get('/statistics/export', {
+export function exportStatistics(query: StatisticsQuery, report: StatisticsReport) {
+  const path = report === 'detailed' ? '/statistics/export/detailed' : '/statistics/export'
+  return client.get<Blob>(path, {
     params: query,
     responseType: 'blob',
   })

@@ -2,6 +2,8 @@
 .idea/
 .vscode/
 *.iml
+.ai/
+/ai/
 
 # OS
 .DS_Store
@@ -29,3 +31,5 @@ Thumbs.db
 
 # Backend dev config (contains secrets)
 **/application-dev.yml
+/spendy-frontend/.dockerignore
+/spendy-backend/.dockerignore

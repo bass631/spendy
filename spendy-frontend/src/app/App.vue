@@ -2,6 +2,8 @@
 import { provide, ref, computed } from 'vue'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { useSessionExpiry } from '@/features/auth/composables/useSessionExpiry'
+import ExportButton from '@/features/statistics/components/ExportButton.vue'
+import type { StatisticsReport } from '@/shared/api/statistics'
 import { useRouter } from 'vue-router'
 
 const authStore = useAuthStore()
@@ -10,8 +12,8 @@ useSessionExpiry()
 
 const addCategorySignal = ref(0)
 provide('addCategorySignal', addCategorySignal)
-const exportSignal = ref(0)
-provide('exportSignal', exportSignal)
+const exportRequest = ref<{ report: StatisticsReport } | null>(null)
+provide('exportRequest', exportRequest)
 const isTrackingPage = computed(() => router.currentRoute.value.path.startsWith('/tracking'))
 const isStatisticsPage = computed(() => router.currentRoute.value.path.startsWith('/statistics'))
 
@@ -19,10 +21,8 @@ function handleAddCategory() {
   addCategorySignal.value++
 }
 
-function handleExport() {
-  if (window.confirm('Выгрузить данные за выбранный период в XLSX?')) {
-    exportSignal.value++
-  }
+function handleExport(report: StatisticsReport) {
+  exportRequest.value = { report }
 }
 
 function handleLogout() {
@@ -46,11 +46,7 @@ function handleLogout() {
             <path d="M11 5v12M5 11h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
-        <button v-if="isStatisticsPage" class="btn-icon" @click="handleExport" title="Выгрузить в XLSX">
-          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-            <path d="M11 2v12M7 10l4 4 4-4M4 16v2a1 1 0 001 1h12a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
+        <ExportButton v-if="isStatisticsPage" @export="handleExport" />
         <button class="btn-icon" @click="handleLogout" title="Выход">
           <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
             <path d="M9 3H4a1 1 0 00-1 1v14a1 1 0 001 1h5M14 16l4-4-4-4M18 12H8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -115,7 +111,7 @@ function handleLogout() {
   color: var(--color-primary);
 }
 
-.btn-icon {
+.app-header-right :deep(.btn-icon) {
   width: 40px;
   height: 40px;
   display: flex;
@@ -131,7 +127,7 @@ function handleLogout() {
   touch-action: manipulation;
 }
 
-.btn-icon:hover {
+.app-header-right :deep(.btn-icon:hover) {
   background: var(--color-bg);
   color: var(--color-text);
 }

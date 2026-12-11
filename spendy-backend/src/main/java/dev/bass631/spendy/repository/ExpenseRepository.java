@@ -3,6 +3,7 @@ package dev.bass631.spendy.repository;
 import dev.bass631.spendy.model.Expense;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,6 +21,7 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
             UUID categoryId, LocalDateTime from, LocalDateTime to, Pageable pageable
     );
 
+    @EntityGraph(attributePaths = "category")
     List<Expense> findByCreatedAtBetweenOrderByCreatedAtDesc(
             LocalDateTime from, LocalDateTime to
     );
