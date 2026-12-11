@@ -116,8 +116,8 @@ const deleteConfirmId = ref<string | null>(null)
 const actionLoading = ref(false)
 const actionErrorMsg = ref<string | null>(null)
 
-watch(() => props.show, (show) => {
-  if (!show) {
+watch([() => props.show, () => props.categoryId], ([show, categoryId], [, previousCategoryId]) => {
+  if (!show || categoryId !== previousCategoryId) {
     expensesExpanded.value = false
     expensesLoaded.value = false
     editExpenseId.value = null
@@ -358,7 +358,7 @@ function formatDate(iso: string): string {
         class="add-expense-textarea"
         rows="2"
       />
-      <ExpenseLabelPicker v-model="labels" :disabled="loading" />
+      <ExpenseLabelPicker :key="categoryId" v-model="labels" :category-id="categoryId" :disabled="loading" />
       <p v-if="error" class="add-expense-error">{{ error }}</p>
       <div class="add-expense-actions">
         <BaseButton label="Добавить" :disabled="loading || !amount" @click="handleSave" />
@@ -405,7 +405,7 @@ function formatDate(iso: string): string {
                 class="expense-edit-textarea"
                 rows="1"
               />
-              <ExpenseLabelPicker v-model="editLabels" :disabled="actionLoading" />
+              <ExpenseLabelPicker v-model="editLabels" :category-id="exp.categoryId" :disabled="actionLoading" />
               <p v-if="actionErrorMsg" class="expense-action-error">{{ actionErrorMsg }}</p>
               <div class="expense-edit-actions">
                 <BaseButton label="Сохранить" :disabled="actionLoading || !editAmount" @click="handleEditSave(exp.id)" />

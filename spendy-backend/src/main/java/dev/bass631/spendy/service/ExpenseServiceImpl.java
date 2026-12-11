@@ -38,7 +38,7 @@ public class ExpenseServiceImpl implements ExpenseService {
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
         Expense expense = Expense.builder()
                 .category(category)
-                .labels(expenseLabelService.resolve(request))
+                .labels(expenseLabelService.resolve(category.getId(), request))
                 .amount(request.amount())
                 .description(request.description())
                 .createdBy(createdBy)
@@ -81,7 +81,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         expense.setAmount(request.amount());
         expense.setDescription(request.description());
         if (request.labelIds() != null || request.newLabelNames() != null) {
-            var labels = expenseLabelService.resolve(request);
+            var labels = expenseLabelService.resolve(expense.getCategory().getId(), request);
             expense.getLabels().retainAll(labels);
             expense.getLabels().addAll(labels);
         }

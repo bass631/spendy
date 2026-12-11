@@ -15,18 +15,22 @@ public interface ExpenseLabelRepository extends JpaRepository<ExpenseLabel, UUID
 
     @Query("""
             SELECT l FROM ExpenseLabel l
-            WHERE l.normalizedName LIKE :pattern ESCAPE '!'
+            WHERE l.categoryId = :categoryId AND l.normalizedName LIKE :pattern ESCAPE '!'
             ORDER BY CASE WHEN l.normalizedName = :exactName THEN 0 ELSE 1 END, l.normalizedName
             """)
-    List<ExpenseLabel> search(@Param("pattern") String pattern, @Param("exactName") String exactName, Pageable pageable);
+    List<ExpenseLabel> search(@Param("categoryId") UUID categoryId, @Param("pattern") String pattern,
+                              @Param("exactName") String exactName, Pageable pageable);
 
-    List<ExpenseLabel> findByNormalizedNameIn(Collection<String> names);
+    List<ExpenseLabel> findByCategoryIdAndIdIn(UUID categoryId, Collection<UUID> ids);
+
+    List<ExpenseLabel> findByCategoryIdAndNormalizedNameIn(UUID categoryId, Collection<String> names);
 
     @Modifying
     @Query(value = """
-            INSERT INTO {h-schema}expense_labels (name, normalized_name)
-            VALUES (:name, :normalizedName)
-            ON CONFLICT (normalized_name) DO NOTHING
+            INSERT INTO {h-schema}expense_labels (category_id, name, normalized_name)
+            VALUES (:categoryId, :name, :normalizedName)
+            ON CONFLICT (category_id, normalized_name) DO NOTHING
             """, nativeQuery = true)
-    void insertIfAbsent(@Param("name") String name, @Param("normalizedName") String normalizedName);
+    void insertIfAbsent(@Param("categoryId") UUID categoryId, @Param("name") String name,
+                        @Param("normalizedName") String normalizedName);
 }

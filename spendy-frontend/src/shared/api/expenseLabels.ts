@@ -14,8 +14,8 @@ export interface ExpenseLabelFields {
   newLabelNames?: string[]
 }
 
-export function fetchExpenseLabels(query: string, signal: AbortSignal) {
-  return client.get<ExpenseLabel[]>('/expense-labels', { params: { q: query }, signal })
+export function fetchExpenseLabels(categoryId: string, query: string, signal: AbortSignal) {
+  return client.get<ExpenseLabel[]>('/expense-labels', { params: { categoryId, q: query }, signal })
 }
 
 export function expenseLabelFields(labels: ExpenseLabelDraft[]): ExpenseLabelFields {

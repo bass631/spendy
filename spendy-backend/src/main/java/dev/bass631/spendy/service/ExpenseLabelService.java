@@ -28,23 +28,23 @@ public class ExpenseLabelService {
     private final ExpenseLabelRepository repository;
 
     @Transactional(readOnly = true)
-    public List<ExpenseLabelResponse> search(String query) {
+    public List<ExpenseLabelResponse> search(UUID categoryId, String query) {
         String normalized = normalize(query.strip());
         String escaped = normalized.replace("!", "!!").replace("%", "!%").replace("_", "!_");
-        return repository.search("%" + escaped + "%", normalized, PageRequest.ofSize(30)).stream()
+        return repository.search(categoryId, "%" + escaped + "%", normalized, PageRequest.ofSize(30)).stream()
                 .map(label -> new ExpenseLabelResponse(label.getId(), label.getName()))
                 .toList();
     }
 
-    public Set<ExpenseLabel> resolve(ExpenseLabelSelection selection) {
+    public Set<ExpenseLabel> resolve(UUID categoryId, ExpenseLabelSelection selection) {
         List<UUID> labelIds = selection.labelIds();
         List<String> newLabelNames = selection.newLabelNames();
         Set<ExpenseLabel> labels = new HashSet<>();
         if (labelIds != null && !labelIds.isEmpty()) {
             Set<UUID> ids = new HashSet<>(labelIds);
-            labels.addAll(repository.findAllById(ids));
+            labels.addAll(repository.findByCategoryIdAndIdIn(categoryId, ids));
             if (labels.size() != ids.size()) {
-                throw new ResourceNotFoundException("Один или несколько лейблов не найдены");
+                throw new ResourceNotFoundException("Один или несколько лейблов не найдены в этой категории");
             }
         }
 
@@ -55,8 +55,8 @@ public class ExpenseLabelService {
                 names.putIfAbsent(normalize(name), name);
             }
             // A consistent insertion order avoids locking the same new names in reverse order.
-            names.forEach((normalized, name) -> repository.insertIfAbsent(name, normalized));
-            labels.addAll(repository.findByNormalizedNameIn(names.keySet()));
+            names.forEach((normalized, name) -> repository.insertIfAbsent(categoryId, name, normalized));
+            labels.addAll(repository.findByCategoryIdAndNormalizedNameIn(categoryId, names.keySet()));
         }
 
         return labels.stream()

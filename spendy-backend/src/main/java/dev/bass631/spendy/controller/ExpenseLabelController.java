@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/expense-labels")
@@ -18,7 +19,8 @@ public class ExpenseLabelController {
     private final ExpenseLabelService expenseLabelService;
 
     @GetMapping
-    public List<ExpenseLabelResponse> search(@RequestParam(defaultValue = "") String q) {
-        return expenseLabelService.search(q);
+    public List<ExpenseLabelResponse> search(@RequestParam(required = false) UUID categoryId,
+                                             @RequestParam(defaultValue = "") String q) {
+        return categoryId == null ? List.of() : expenseLabelService.search(categoryId, q);
     }
 }

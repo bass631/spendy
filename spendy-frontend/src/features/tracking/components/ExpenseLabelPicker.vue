@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'v
 import { fetchExpenseLabels } from '@/shared/api/expenseLabels'
 import type { ExpenseLabel, ExpenseLabelDraft } from '@/shared/api/expenseLabels'
 
-defineProps<{ disabled?: boolean }>()
+const props = defineProps<{ categoryId: string, disabled?: boolean }>()
 const labels = defineModel<ExpenseLabelDraft[]>({ required: true })
 
 const id = useId()
@@ -24,15 +24,15 @@ const exactMatch = computed(() => results.value.find((label) => normalize(label.
 const canCreate = computed(() => query.value && !loading.value && !failed.value &&
   !exactMatch.value && !selectedNames.value.has(normalize(query.value)))
 
-watch([open, query, retry], ([isOpen, name], _, onCleanup) => {
-  if (!isOpen) return
+watch([() => props.categoryId, open, query, retry], ([categoryId, isOpen, name], _, onCleanup) => {
+  if (!categoryId || !isOpen) return
   results.value = []
   failed.value = false
   loading.value = true
   const controller = new AbortController()
   const timer = setTimeout(async () => {
     try {
-      const { data } = await fetchExpenseLabels(name, controller.signal)
+      const { data } = await fetchExpenseLabels(categoryId, name, controller.signal)
       if (!controller.signal.aborted) results.value = data
     } catch {
       if (!controller.signal.aborted) failed.value = true
