@@ -1,37 +1,23 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, inject, watch } from 'vue'
+import { ref, inject, watch } from 'vue'
 import PeriodPicker from './PeriodPicker.vue'
 import StatisticsChart from './StatisticsChart.vue'
 import StatisticsTable from './StatisticsTable.vue'
 import { exportStatistics } from '@/shared/api/statistics'
 import type { StatisticsReport } from '@/shared/api/statistics'
 import { useStatisticsQuery } from '@/features/statistics/composables/useStatisticsQuery'
-import { useStatisticsStore } from '@/features/statistics/store/statisticsStore'
 
-const store = useStatisticsStore()
-const { data, loading, load, refresh } = useStatisticsQuery()
-const selectedPeriod = ref<string>(store.currentPeriod || 'month')
+const { data, loading, error, selection, query } = useStatisticsQuery()
 const showChart = ref(true)
-
-onMounted(() => {
-  refresh()
-})
-
-const currentQuery = computed(() => {
-  if (selectedPeriod.value.startsWith('custom:')) {
-    const [, from, to] = selectedPeriod.value.split(':')
-    return { period: 'custom' as const, from, to }
-  }
-  return { period: selectedPeriod.value as 'day' | 'week' | 'month' | 'year' }
-})
 
 const exportLoading = ref(false)
 const exportRequest = inject('exportRequest', ref<{ report: StatisticsReport } | null>(null))
 watch(exportRequest, async (request) => {
-  if (!request || exportLoading.value || !data.value || selectedPeriod.value === 'custom') return
+  const selectedQuery = query.value
+  if (!request || exportLoading.value || loading.value || !data.value || !selectedQuery) return
   exportLoading.value = true
   try {
-    const res = await exportStatistics(currentQuery.value, request.report)
+    const res = await exportStatistics(selectedQuery, request.report)
     const url = URL.createObjectURL(new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
     const a = document.createElement('a')
     a.href = url
@@ -44,19 +30,12 @@ watch(exportRequest, async (request) => {
     exportLoading.value = false
   }
 })
-
-function onPeriodChange(value: string) {
-  selectedPeriod.value = value
-  if (value === 'custom') return
-  const q = currentQuery.value
-  load(q)
-}
 </script>
 
 <template>
   <div class="statistics-view">
     <div class="statistics-sticky">
-      <PeriodPicker :model-value="selectedPeriod" @update:model-value="onPeriodChange" />
+      <PeriodPicker v-model="selection" />
 
       <div class="statistics-mode-toggle">
         <button
@@ -77,10 +56,11 @@ function onPeriodChange(value: string) {
     </div>
 
     <div v-if="loading" class="statistics-loading">Загрузка...</div>
-    <template v-else-if="data">
+    <p v-else-if="error" class="statistics-loading" role="alert">{{ error }}</p>
+    <template v-else-if="data && query">
       <p class="statistics-total">Общая сумма: {{ data.totalAmount.toFixed(2) }}</p>
       <StatisticsChart v-if="showChart" :category-stats="data.categoryStats" />
-      <StatisticsTable v-else :category-stats="data.categoryStats" :total-amount="data.totalAmount" :query="currentQuery" />
+      <StatisticsTable v-else :category-stats="data.categoryStats" :total-amount="data.totalAmount" :query="query" />
     </template>
   </div>
 </template>

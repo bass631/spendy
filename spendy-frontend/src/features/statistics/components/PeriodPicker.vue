@@ -1,150 +1,135 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed } from 'vue'
+import DateRangePicker from './DateRangePicker.vue'
+import { formatPresetPeriod, movePresetPeriod, todayInMoscow } from '@/features/statistics/statisticsPeriod'
+import type { DateRange, PeriodMode, PeriodSelection, PresetPeriod } from '@/features/statistics/statisticsPeriod'
 
-const props = defineProps<{
-  modelValue: string
-}>()
+const selection = defineModel<PeriodSelection>({ required: true })
 
-const emit = defineEmits<{
-  'update:modelValue': [value: string]
-}>()
-
-const periods = [
+const periods: { value: PeriodMode, label: string }[] = [
   { value: 'day', label: 'День' },
   { value: 'week', label: 'Неделя' },
   { value: 'month', label: 'Месяц' },
   { value: 'year', label: 'Год' },
+  { value: 'custom', label: 'Период' },
 ]
 
-const customFrom = ref('')
-const customTo = ref('')
-const showCustomDatepicker = ref(false)
-
-watch([customFrom, customTo], () => {
-  if (customFrom.value && customTo.value) {
-    emit('update:modelValue', `custom:${customFrom.value}:${customTo.value}`)
-  }
-})
-
-function selectPeriod(value: string) {
-  showCustomDatepicker.value = false
-  emit('update:modelValue', value)
+const arrowLabels: Record<PresetPeriod, [string, string]> = {
+  day: ['Предыдущий день', 'Следующий день'],
+  week: ['Предыдущая неделя', 'Следующая неделя'],
+  month: ['Предыдущий месяц', 'Следующий месяц'],
+  year: ['Предыдущий год', 'Следующий год'],
 }
 
-function toggleCustom() {
-  showCustomDatepicker.value = !showCustomDatepicker.value
-  if (showCustomDatepicker.value) {
-    emit('update:modelValue', 'custom')
-  }
+const navigation = computed(() => {
+  const { mode, anchor } = selection.value
+  if (mode === 'custom') return null
+  const [previous, next] = arrowLabels[mode]
+  return { label: formatPresetPeriod(mode, anchor), previous, next }
+})
+
+function selectMode(mode: PeriodMode) {
+  if (mode === selection.value.mode) return
+  const anchor = mode === 'custom' ? selection.value.anchor : todayInMoscow()
+  selection.value = { ...selection.value, mode, anchor }
+}
+
+function stepPeriod(step: number) {
+  const { mode, anchor } = selection.value
+  if (mode === 'custom') return
+  selection.value = { ...selection.value, anchor: movePresetPeriod(mode, anchor, step) }
+}
+
+function selectRange(custom: DateRange) {
+  selection.value = { ...selection.value, custom }
 }
 </script>
 
 <template>
   <div class="period-picker">
-    <div class="period-tabs">
+    <div class="period-tabs" role="group" aria-label="Период статистики">
       <button
-        v-for="p in periods"
-        :key="p.value"
+        v-for="period in periods"
+        :key="period.value"
+        type="button"
         class="period-tab"
-        :class="{ 'period-tab--active': modelValue === p.value }"
-        @click="selectPeriod(p.value)"
+        :aria-pressed="selection.mode === period.value"
+        @click="selectMode(period.value)"
       >
-        {{ p.label }}
+        {{ period.label }}
       </button>
     </div>
-    <button
-      class="period-custom-btn"
-      :class="{ 'period-custom-btn--active': showCustomDatepicker }"
-      @click="toggleCustom"
-    >
-      Выбрать даты
-    </button>
-    <div v-if="showCustomDatepicker" class="period-custom">
-      <input
-        v-model="customFrom"
-        type="date"
-        class="period-input"
-      />
-      <span class="period-separator">—</span>
-      <input
-        v-model="customTo"
-        type="date"
-        class="period-input"
-      />
+    <div v-if="navigation" class="period-navigation">
+      <button type="button" class="period-arrow" :aria-label="navigation.previous" @click="stepPeriod(-1)">
+        <span aria-hidden="true">‹</span>
+      </button>
+      <output class="period-label" aria-live="polite">{{ navigation.label }}</output>
+      <button type="button" class="period-arrow" :aria-label="navigation.next" @click="stepPeriod(1)">
+        <span aria-hidden="true">›</span>
+      </button>
     </div>
+    <DateRangePicker v-else :model-value="selection.custom" @update:model-value="selectRange" />
   </div>
 </template>
 
 <style scoped>
 .period-picker {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
 }
 
 .period-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.period-navigation {
+  display: grid;
+  grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min);
   gap: 6px;
-  overflow-x: auto;
+}
+
+.period-tab,
+.period-arrow,
+.period-label {
+  min-height: var(--touch-target-min);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.period-tab,
+.period-arrow {
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .period-tab {
-  flex: 1;
-  padding: 8px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  padding: 4px 1px;
   font-size: 13px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: all 0.2s;
 }
 
-.period-tab--active {
-  background: var(--color-primary);
+.period-tab[aria-pressed="true"] {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
   color: #fff;
-  border-color: var(--color-primary);
 }
 
-.period-custom-btn {
-  align-self: center;
-  padding: 8px 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: all 0.2s;
+.period-arrow {
+  color: var(--color-primary-dark);
+  font-size: 26px;
+  line-height: 1;
 }
 
-.period-custom-btn:hover {
-  background: var(--color-bg);
-}
-
-.period-custom-btn--active {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
-}
-
-.period-custom {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.period-input {
-  flex: 1;
-  max-width: 160px;
-  padding: 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-}
-
-.period-separator {
-  color: var(--color-text-secondary);
+.period-label {
+  display: grid;
+  place-items: center;
+  padding: 4px 6px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
 }
 </style>

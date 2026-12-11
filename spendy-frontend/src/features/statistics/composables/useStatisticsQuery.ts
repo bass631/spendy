@@ -1,18 +1,16 @@
 import { useStatisticsStore } from '@/features/statistics/store/statisticsStore'
 import { storeToRefs } from 'pinia'
-import type { StatisticsQuery } from '@/shared/api/statistics'
+import { watch } from 'vue'
 
 export function useStatisticsQuery() {
   const store = useStatisticsStore()
-  const { data, loading } = storeToRefs(store)
+  const refs = storeToRefs(store)
 
-  function load(query: StatisticsQuery) {
-    store.loadStatistics(query)
-  }
+  watch(refs.query, (query, _, onCleanup) => {
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    void store.loadStatistics(query, controller.signal)
+  }, { immediate: true })
 
-  function refresh() {
-    store.loadStatistics({ period: store.currentPeriod ?? 'month' })
-  }
-
-  return { data, loading, load, refresh }
+  return refs
 }

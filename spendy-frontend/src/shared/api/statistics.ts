@@ -20,8 +20,8 @@ export interface StatisticsQuery {
 
 export type StatisticsReport = 'summary' | 'detailed'
 
-export function fetchStatistics(query: StatisticsQuery) {
-  return client.get<StatisticsResponse>('/statistics', { params: query })
+export function fetchStatistics(query: StatisticsQuery, signal?: AbortSignal) {
+  return client.get<StatisticsResponse>('/statistics', { params: query, signal })
 }
 
 export function exportStatistics(query: StatisticsQuery, report: StatisticsReport) {
