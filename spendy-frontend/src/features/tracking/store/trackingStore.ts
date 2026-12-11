@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import * as categoriesApi from '@/shared/api/categories'
 import * as expensesApi from '@/shared/api/expenses'
 import type { CategoryResponse } from '@/shared/api/categories'
+import type { AddExpenseRequest } from '@/shared/api/expenses'
 
 export const useTrackingStore = defineStore('tracking', () => {
   const categories = ref<CategoryResponse[]>([])
@@ -36,9 +37,10 @@ export const useTrackingStore = defineStore('tracking', () => {
     categories.value = categories.value.filter((c) => c.id !== id)
   }
 
-  async function addExpense(categoryId: string, amount: number, description?: string) {
-    await expensesApi.addExpense({ categoryId, amount, description })
-    await loadCategories()
+  async function addExpense(expense: AddExpenseRequest) {
+    await expensesApi.addExpense(expense)
+    // Saving the expense succeeds independently of refreshing the categories.
+    await loadCategories().catch(() => {})
   }
 
   return { categories, loading, loadCategories, addCategory, renameCategory, deleteCategory, addExpense }

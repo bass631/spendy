@@ -1,12 +1,11 @@
 import client from './client'
+import type { ExpenseLabel, ExpenseLabelFields } from './expenseLabels'
 
-export interface AddExpenseRequest {
+export interface AddExpenseRequest extends UpdateExpenseRequest {
   categoryId: string
-  amount: number
-  description?: string
 }
 
-export interface UpdateExpenseRequest {
+export interface UpdateExpenseRequest extends ExpenseLabelFields {
   amount: number
   description?: string
 }
@@ -19,6 +18,7 @@ export interface ExpenseResponse {
   description: string | null
   createdBy: string
   createdAt: string
+  labels: ExpenseLabel[]
 }
 
 export function addExpense(data: AddExpenseRequest) {

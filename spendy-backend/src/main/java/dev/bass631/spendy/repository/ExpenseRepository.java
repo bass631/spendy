@@ -21,7 +21,7 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
             UUID categoryId, LocalDateTime from, LocalDateTime to, Pageable pageable
     );
 
-    @EntityGraph(attributePaths = "category")
+    @EntityGraph(attributePaths = {"category", "labels"})
     List<Expense> findByCreatedAtBetweenOrderByCreatedAtDesc(
             LocalDateTime from, LocalDateTime to
     );

@@ -2,10 +2,14 @@
 import { ref, watch, nextTick } from 'vue'
 import BaseModal from '@/shared/ui/BaseModal.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import ExpenseLabels from '@/shared/ui/ExpenseLabels.vue'
+import ExpenseLabelPicker from './ExpenseLabelPicker.vue'
 import { useAddExpense } from '@/features/tracking/composables/useAddExpense'
 import { useTrackingStore } from '@/features/tracking/store/trackingStore'
 import { fetchExpenses, updateExpense, deleteExpense } from '@/shared/api/expenses'
 import type { ExpenseResponse } from '@/shared/api/expenses'
+import { expenseLabelFields } from '@/shared/api/expenseLabels'
+import type { ExpenseLabelDraft } from '@/shared/api/expenseLabels'
 
 const props = defineProps<{
   show: boolean
@@ -22,6 +26,7 @@ const store = useTrackingStore()
 const { loading, error, addExpense } = useAddExpense()
 const amount = ref('')
 const description = ref('')
+const labels = ref<ExpenseLabelDraft[]>([])
 
 const localCategoryName = ref(props.categoryName)
 
@@ -53,16 +58,6 @@ async function toggleExpenses() {
     expensesLoaded.value = true
   }
 }
-
-watch(() => props.show, (val) => {
-  if (!val) {
-    expensesExpanded.value = false
-    expensesLoaded.value = false
-    editExpenseId.value = null
-    deleteConfirmId.value = null
-    actionErrorMsg.value = null
-  }
-})
 
 async function loadExpenses() {
   expensesLoading.value = true
@@ -113,36 +108,47 @@ function setupObserver() {
   })
 }
 
-watch(() => props.show, (val) => {
-  if (!val) {
+const editExpenseId = ref<string | null>(null)
+const editAmount = ref('')
+const editDescription = ref('')
+const editLabels = ref<ExpenseLabelDraft[]>([])
+const deleteConfirmId = ref<string | null>(null)
+const actionLoading = ref(false)
+const actionErrorMsg = ref<string | null>(null)
+
+watch(() => props.show, (show) => {
+  if (!show) {
     expensesExpanded.value = false
     expensesLoaded.value = false
     editExpenseId.value = null
+    editLabels.value = []
+    labels.value = []
+    error.value = null
     deleteConfirmId.value = null
     actionErrorMsg.value = null
   }
 })
 
-const editExpenseId = ref<string | null>(null)
-const editAmount = ref('')
-const editDescription = ref('')
-const deleteConfirmId = ref<string | null>(null)
-const actionLoading = ref(false)
-const actionErrorMsg = ref<string | null>(null)
-
 async function handleSave() {
   const num = parseFloat(amount.value)
-  if (isNaN(num) || num <= 0) return
-  await addExpense(props.categoryId, num, description.value || undefined)
-  emit('saved')
+  if (loading.value || isNaN(num) || num <= 0) return
+  const saved = await addExpense({
+    categoryId: props.categoryId,
+    amount: num,
+    description: description.value || undefined,
+    ...expenseLabelFields(labels.value),
+  })
+  if (!saved) return
   amount.value = ''
   description.value = ''
-  await loadExpenses()
+  labels.value = []
+  emit('saved')
 }
 
 function handleClose() {
   amount.value = ''
   description.value = ''
+  labels.value = []
   showSettings.value = false
   showRenameInput.value = false
   showDeleteConfirm.value = false
@@ -215,6 +221,7 @@ function startEdit(exp: ExpenseResponse) {
   editExpenseId.value = exp.id
   editAmount.value = exp.amount.toString()
   editDescription.value = exp.description || ''
+  editLabels.value = [...(exp.labels ?? [])]
   actionErrorMsg.value = null
 }
 
@@ -222,6 +229,7 @@ function cancelEdit() {
   editExpenseId.value = null
   editAmount.value = ''
   editDescription.value = ''
+  editLabels.value = []
   actionErrorMsg.value = null
 }
 
@@ -231,10 +239,15 @@ async function handleEditSave(expId: string) {
   actionLoading.value = true
   actionErrorMsg.value = null
   try {
-    await updateExpense(expId, { amount: num, description: editDescription.value || undefined })
+    await updateExpense(expId, {
+      amount: num,
+      description: editDescription.value || undefined,
+      ...expenseLabelFields(editLabels.value),
+    })
     editExpenseId.value = null
     editAmount.value = ''
     editDescription.value = ''
+    editLabels.value = []
     await loadExpenses()
   } catch (e: any) {
     actionErrorMsg.value = e.response?.data?.detail || 'Ошибка при сохранении'
@@ -345,6 +358,7 @@ function formatDate(iso: string): string {
         class="add-expense-textarea"
         rows="2"
       />
+      <ExpenseLabelPicker v-model="labels" :disabled="loading" />
       <p v-if="error" class="add-expense-error">{{ error }}</p>
       <div class="add-expense-actions">
         <BaseButton label="Добавить" :disabled="loading || !amount" @click="handleSave" />
@@ -391,6 +405,7 @@ function formatDate(iso: string): string {
                 class="expense-edit-textarea"
                 rows="1"
               />
+              <ExpenseLabelPicker v-model="editLabels" :disabled="actionLoading" />
               <p v-if="actionErrorMsg" class="expense-action-error">{{ actionErrorMsg }}</p>
               <div class="expense-edit-actions">
                 <BaseButton label="Сохранить" :disabled="actionLoading || !editAmount" @click="handleEditSave(exp.id)" />
@@ -427,6 +442,7 @@ function formatDate(iso: string): string {
               </div>
             </div>
             <p v-if="exp.description" class="expense-desc">{{ exp.description }}</p>
+            <ExpenseLabels v-if="exp.labels?.length" :labels="exp.labels" />
         </template>
       </div>
       <div v-if="expensesHasMore || expensesLoadingMore" ref="sentinelRef" class="expenses-sentinel">

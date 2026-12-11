@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExpenseLabels from '@/shared/ui/ExpenseLabels.vue'
 import { ref, watch } from 'vue'
 import type { CategoryStat } from '@/shared/api/statistics'
 import type { StatisticsQuery } from '@/shared/api/statistics'
@@ -90,6 +91,7 @@ function formatDate(iso: string): string {
                   <div class="stat-detail-main">
                     <span v-if="exp.description" class="stat-detail-desc">{{ exp.description }}</span>
                     <span class="stat-detail-author">{{ exp.createdBy }}</span>
+                    <ExpenseLabels v-if="exp.labels?.length" :labels="exp.labels" />
                   </div>
                   <span class="stat-detail-amount">{{ exp.amount.toFixed(2) }}</span>
                 </li>

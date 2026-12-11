@@ -2,6 +2,7 @@ package dev.bass631.spendy.util;
 
 import dev.bass631.spendy.dto.response.StatisticsResponse;
 import dev.bass631.spendy.model.Expense;
+import dev.bass631.spendy.model.ExpenseLabel;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.DataFormat;
@@ -16,6 +17,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 public class XlsxExportUtil {
@@ -50,8 +52,8 @@ public class XlsxExportUtil {
         try (Workbook workbook = new XSSFWorkbook()) {
             Sheet sheet = workbook.createSheet("Расходы");
             Row headerRow = sheet.createRow(0);
-            String[] headers = {"Категория", "Сумма", "Дата", "Время", "Комментарий", "Пользователь"};
-            int[] columnWidths = {24, 14, 14, 12, 45, 24};
+            String[] headers = {"Категория", "Сумма", "Дата", "Время", "Лейбл", "Комментарий", "Пользователь"};
+            int[] columnWidths = {24, 14, 14, 12, 28, 45, 24};
             for (int i = 0; i < headers.length; i++) {
                 headerRow.createCell(i).setCellValue(headers[i]);
                 sheet.setColumnWidth(i, columnWidths[i] * 256);
@@ -77,8 +79,12 @@ public class XlsxExportUtil {
                 time.setCellValue(DateUtil.getExcelDate(createdAt) % 1);
                 time.setCellStyle(timeStyle);
 
-                row.createCell(4).setCellValue(expense.getDescription());
-                row.createCell(5).setCellValue(expense.getCreatedBy());
+                Cell labels = row.createCell(4);
+                if (!expense.getLabels().isEmpty()) {
+                    labels.setCellValue(expense.getLabels().stream().map(ExpenseLabel::getName).collect(Collectors.joining(", ")));
+                }
+                row.createCell(5).setCellValue(expense.getDescription());
+                row.createCell(6).setCellValue(expense.getCreatedBy());
             }
 
             return writeWorkbook(workbook);

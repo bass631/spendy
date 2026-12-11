@@ -30,6 +30,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final ExpenseRepository expenseRepository;
     private final CategoryRepository categoryRepository;
     private final ExpenseMapper expenseMapper;
+    private final ExpenseLabelService expenseLabelService;
 
     @Override
     public ExpenseResponse addExpense(AddExpenseRequest request, String createdBy) {
@@ -37,6 +38,7 @@ public class ExpenseServiceImpl implements ExpenseService {
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
         Expense expense = Expense.builder()
                 .category(category)
+                .labels(expenseLabelService.resolve(request))
                 .amount(request.amount())
                 .description(request.description())
                 .createdBy(createdBy)
@@ -78,6 +80,11 @@ public class ExpenseServiceImpl implements ExpenseService {
                 .orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
         expense.setAmount(request.amount());
         expense.setDescription(request.description());
+        if (request.labelIds() != null || request.newLabelNames() != null) {
+            var labels = expenseLabelService.resolve(request);
+            expense.getLabels().retainAll(labels);
+            expense.getLabels().addAll(labels);
+        }
         expense = expenseRepository.save(expense);
         return expenseMapper.toResponse(expense);
     }

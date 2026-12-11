@@ -2,6 +2,7 @@ package dev.bass631.spendy.dto.response;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public record ExpenseResponse(
@@ -11,6 +12,7 @@ public record ExpenseResponse(
         BigDecimal amount,
         String description,
         String createdBy,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        List<ExpenseLabelResponse> labels
 ) {
 }
