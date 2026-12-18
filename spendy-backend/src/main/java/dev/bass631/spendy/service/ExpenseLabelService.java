@@ -28,6 +28,13 @@ public class ExpenseLabelService {
     private final ExpenseLabelRepository repository;
 
     @Transactional(readOnly = true)
+    public List<ExpenseLabelResponse> popular(UUID categoryId) {
+        return repository.findPopular(categoryId, PageRequest.ofSize(5)).stream()
+                .map(label -> new ExpenseLabelResponse(label.getId(), label.getName()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<ExpenseLabelResponse> search(UUID categoryId, String query) {
         String normalized = normalize(query.strip());
         String escaped = normalized.replace("!", "!!").replace("%", "!%").replace("_", "!_");

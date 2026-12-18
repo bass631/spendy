@@ -14,6 +14,14 @@ import java.util.UUID;
 public interface ExpenseLabelRepository extends JpaRepository<ExpenseLabel, UUID> {
 
     @Query("""
+            SELECT l FROM Expense e JOIN e.labels l
+            WHERE e.category.id = :categoryId AND l.categoryId = :categoryId
+            GROUP BY l
+            ORDER BY COUNT(e) DESC, l.normalizedName
+            """)
+    List<ExpenseLabel> findPopular(@Param("categoryId") UUID categoryId, Pageable pageable);
+
+    @Query("""
             SELECT l FROM ExpenseLabel l
             WHERE l.categoryId = :categoryId AND l.normalizedName LIKE :pattern ESCAPE '!'
             ORDER BY CASE WHEN l.normalizedName = :exactName THEN 0 ELSE 1 END, l.normalizedName

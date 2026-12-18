@@ -14,6 +14,10 @@ export interface ExpenseLabelFields {
   newLabelNames?: string[]
 }
 
+export function fetchPopularExpenseLabels(categoryId: string, signal: AbortSignal) {
+  return client.get<ExpenseLabel[]>('/expense-labels/popular', { params: { categoryId }, signal })
+}
+
 export function fetchExpenseLabels(categoryId: string, query: string, signal: AbortSignal) {
   return client.get<ExpenseLabel[]>('/expense-labels', { params: { categoryId, q: query }, signal })
 }

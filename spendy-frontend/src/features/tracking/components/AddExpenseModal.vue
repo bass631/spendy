@@ -352,13 +352,13 @@ function formatDate(iso: string): string {
         class="add-expense-input"
         autocomplete="off"
       />
+      <ExpenseLabelPicker :key="categoryId" v-model="labels" :category-id="categoryId" :disabled="loading" show-popular />
       <textarea
         v-model="description"
-        placeholder="Описание"
+        placeholder="Добавить описание"
         class="add-expense-textarea"
         rows="2"
       />
-      <ExpenseLabelPicker :key="categoryId" v-model="labels" :category-id="categoryId" :disabled="loading" />
       <p v-if="error" class="add-expense-error">{{ error }}</p>
       <div class="add-expense-actions">
         <BaseButton label="Добавить" :disabled="loading || !amount" @click="handleSave" />

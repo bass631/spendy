@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
-import { fetchExpenseLabels } from '@/shared/api/expenseLabels'
+import { fetchExpenseLabels, fetchPopularExpenseLabels } from '@/shared/api/expenseLabels'
 import type { ExpenseLabel, ExpenseLabelDraft } from '@/shared/api/expenseLabels'
 
-const props = defineProps<{ categoryId: string, disabled?: boolean }>()
+const props = defineProps<{ categoryId: string, disabled?: boolean, showPopular?: boolean }>()
 const labels = defineModel<ExpenseLabelDraft[]>({ required: true })
 
 const id = useId()
@@ -19,6 +19,23 @@ const results = ref<ExpenseLabel[]>([])
 const query = computed(() => search.value.trim())
 const normalize = (name: string) => name.toLowerCase()
 const selectedNames = computed(() => new Set(labels.value.map((label) => normalize(label.name))))
+const popular = ref<ExpenseLabel[]>([])
+const otherSelected = computed(() => labels.value.filter((label) =>
+  !popular.value.some((item) => normalize(item.name) === normalize(label.name))))
+
+watch([() => props.categoryId, () => props.showPopular], async ([categoryId, enabled], _, onCleanup) => {
+  popular.value = []
+  if (!enabled || !categoryId) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  try {
+    const { data } = await fetchPopularExpenseLabels(categoryId, controller.signal)
+    if (!controller.signal.aborted) popular.value = data
+  } catch {
+    // Search remains available if suggestions cannot be loaded.
+  }
+}, { immediate: true })
+
 const available = computed(() => results.value.filter((label) => !selectedNames.value.has(normalize(label.name))))
 const exactMatch = computed(() => results.value.find((label) => normalize(label.name) === normalize(query.value)))
 const canCreate = computed(() => query.value && !loading.value && !failed.value &&
@@ -52,6 +69,13 @@ function choose(label: ExpenseLabelDraft) {
   search.value = ''
   input.value?.focus()
   open.value = false
+}
+
+function togglePopular(label: ExpenseLabel) {
+  open.value = false
+  const selected = labels.value.find((item) => normalize(item.name) === normalize(label.name))
+  if (selected) remove(selected)
+  else labels.value = [...labels.value, label]
 }
 
 function remove(label: ExpenseLabelDraft) {
@@ -91,10 +115,23 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeOnOutsideClic
 
 <template>
   <div ref="picker" class="label-picker" @keydown.esc="closeWithEscape" @focusout="closeOnFocusOut">
-    <label :for="id">Лейблы</label>
-    <div v-if="labels.length" class="selected-labels" role="group" aria-label="Выбранные лейблы">
+    <label v-if="!showPopular" :for="id">Лейблы</label>
+    <div v-if="popular.length" class="selected-labels" role="group" aria-label="Частые лейблы">
       <button
-        v-for="label in labels"
+        v-for="label in popular"
+        :key="label.id"
+        type="button"
+        class="selected-label"
+        :aria-pressed="selectedNames.has(normalize(label.name))"
+        :disabled="disabled"
+        @click="togglePopular(label)"
+      >
+        {{ label.name }}
+      </button>
+    </div>
+    <div v-if="otherSelected.length" class="selected-labels" role="group" aria-label="Выбранные лейблы">
+      <button
+        v-for="label in otherSelected"
         :key="label.id ?? label.name"
         type="button"
         class="selected-label"
@@ -112,6 +149,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeOnOutsideClic
         v-model="search"
         type="text"
         maxlength="60"
+        :aria-label="showPopular ? 'Найти или создать лейбл' : undefined"
         placeholder="Найти или создать лейбл"
         autocomplete="off"
         :aria-controls="id + '-options'"
@@ -185,6 +223,17 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeOnOutsideClic
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+.selected-label[aria-pressed="false"] {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.selected-label[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  font-weight: 600;
 }
 
 .selected-label:hover:not(:disabled) {

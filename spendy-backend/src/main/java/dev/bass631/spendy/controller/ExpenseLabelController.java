@@ -18,6 +18,11 @@ public class ExpenseLabelController {
 
     private final ExpenseLabelService expenseLabelService;
 
+    @GetMapping("/popular")
+    public List<ExpenseLabelResponse> popular(@RequestParam UUID categoryId) {
+        return expenseLabelService.popular(categoryId);
+    }
+
     @GetMapping
     public List<ExpenseLabelResponse> search(@RequestParam(required = false) UUID categoryId,
                                              @RequestParam(defaultValue = "") String q) {
